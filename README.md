@@ -140,17 +140,17 @@ cd frontend && npm run build       # tsc + vite build (verified passing)
 | x402 v2 wire format (402 / PAYMENT-SIGNATURE / PAYMENT-RESPONSE) | ✅ | ✅ (backend) | ✅ live 402 → pay → 200 + PAYMENT-RESPONSE, tx `0x3169390e…a2cd` | — |
 | On-chain verification adapter (signature + router + RPC confirm) | ✅ | ✅ (backend) | ✅ settlement receipt verified on-chain (status `0x1`, block 4499985) | — |
 | Direct `pay` + gasless `payWithAuthorization` | ✅ | ✅ forge tests | ✅ `payWithAuthorization` settled live via relayer | — |
-| Metering API + frontend dashboards | ✅ | ✅ frontend build | ✅ live metering: 1 payment / 10,000 volume, demo 0 | — |
+| Metering API + frontend dashboards | ✅ | ✅ frontend build | ✅ live metering: 2 payments / 20,000 volume (0.02 tUSD8), demo 0 | — |
 | Live RPC / tUSD8 reads (chain 44005, decimals 6) | ✅ | ✅ 30 Nov 2026 | ✅ read-only | — |
 | Testnet deployment (contracts live) | ✅ | ✅ | ✅ deployed 30 Nov 2026, block 4499837 | — |
 | x402 facilitator integration | ❌ | — | ❌ | ✅ not integrated — no public facilitator endpoint published; adapter-ready |
 | ERC-8004 registry | ❌ | — | ❌ | ✅ registry is internal-only; mapping lives in our contracts |
 | Explorer contract verification | ❌ | — | ❌ | ✅ explorer verification is broken; share addresses + commit instead |
 
-"Testnet verified" means observed live on Aevum testnet. The only testnet-verified
-items so far are read-only RPC/token checks from 30 Nov 2026. No contract has
-been deployed yet and no payment has settled on testnet — nothing here claims
-otherwise.
+"Testnet verified" means observed live on Aevum testnet. Contracts deployed
+30 Nov 2026 (block 4499837) and two payments have settled live on testnet
+(settlement txs `0x3169390e…a2cd` and `0x2111b767…bd76`); the live demo is at
+https://agentmeter-one.vercel.app. Nothing here claims more than that.
 
 ## Credits
 
