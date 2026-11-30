@@ -1,8 +1,8 @@
 import { createPublicClient, http, keccak256, toHex } from 'viem'
 import type { Abi } from 'viem'
 import { CHAIN_ID, POLICY_ADDRESS, RPC_URL, ROUTER_ADDRESS } from './config'
-import policyAbi from '../../contracts/abi/AgentSpendingPolicy.json'
-import routerAbi from '../../contracts/abi/AgentPaymentRouter.json'
+import policyAbi from './abi/AgentSpendingPolicy.json'
+import routerAbi from './abi/AgentPaymentRouter.json'
 
 export const aevumTestnet = {
   id: CHAIN_ID,

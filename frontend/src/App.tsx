@@ -72,7 +72,9 @@ function totalsOf(s: MeteringSummary | null) {
   const txCount = t.txCount ?? s.txCount ?? '—'
   const requests = t.requests ?? s.totalRequests ?? '—'
   return {
-    volume: typeof volume === 'number' ? fmtAmount(volume) : String(volume),
+    // Volumes arrive as base-unit strings from the gateway ("20000" = 0.02
+    // tUSD8 at 6dp); format them, don't print the raw string.
+    volume: fmtAmount(volume),
     txCount: String(txCount),
     requests: String(requests)
   }

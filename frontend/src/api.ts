@@ -1,4 +1,4 @@
-import { GATEWAY_URL } from './config'
+import { DEMO_MODE, GATEWAY_URL } from './config'
 
 export interface Service {
   id: string
@@ -40,6 +40,104 @@ export interface MeteringSummary {
   recent?: PaymentRecord[]
 }
 
+/**
+ * Raw shape returned by the gateway: per-mode buckets, never mixed.
+ * The UI's flat MeteringSummary is built from these by fetchSummary().
+ * (Found 30 Nov 2026: the UI used to read the raw shape as if it were flat,
+ * so every card showed "—" / "No payments recorded yet" on the live site
+ * even though the gateway returned real payments.)
+ */
+export interface RawModeSummary {
+  mode: 'live' | 'demo'
+  totalPayments: number
+  totalVolumeByToken: Record<string, string>
+  countByService: Record<string, number>
+  volumeByService: Record<string, string>
+  countByAgent: Record<string, number>
+  countByProvider: Record<string, number>
+  countByDay: Record<string, number>
+  recent: PaymentRecord[]
+}
+
+export interface RawMeteringSummary {
+  live: RawModeSummary
+  demo: RawModeSummary
+}
+
+const emptyMode = (mode: 'live' | 'demo'): RawModeSummary => ({
+  mode,
+  totalPayments: 0,
+  totalVolumeByToken: {},
+  countByService: {},
+  volumeByService: {},
+  countByAgent: {},
+  countByProvider: {},
+  countByDay: {},
+  recent: []
+})
+
+function sumBaseUnits(values: Record<string, string | number>): string {
+  let total = 0n
+  for (const v of Object.values(values)) {
+    try {
+      total += BigInt(String(v))
+    } catch {
+      total += BigInt(Math.trunc(Number(v) || 0))
+    }
+  }
+  return total.toString()
+}
+
+function mergeCounts(a: Record<string, number>, b: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = { ...a }
+  for (const [k, v] of Object.entries(b)) out[k] = (out[k] ?? 0) + v
+  return out
+}
+
+function mergeVolumes(a: Record<string, string>, b: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = { ...a }
+  for (const [k, v] of Object.entries(b)) out[k] = sumBaseUnits({ a: out[k] ?? '0', b: v })
+  return out
+}
+
+function normalizeSummary(raw: RawMeteringSummary, activeMode: 'live' | 'demo'): MeteringSummary {
+  const live = raw.live ?? emptyMode('live')
+  const demo = raw.demo ?? emptyMode('demo')
+  const active = activeMode === 'demo' ? demo : live
+  const countByService = mergeCounts(live.countByService, demo.countByService)
+  const volumeByService = mergeVolumes(live.volumeByService, demo.volumeByService)
+  const byService: NonNullable<MeteringSummary['byService']> = {}
+  for (const [k, count] of Object.entries(countByService)) {
+    byService[k] = {
+      count,
+      volume: volumeByService[k] ?? '0',
+      requests: count
+    }
+  }
+  const counts = (r: Record<string, number>): Record<string, { volume?: string; count?: number; requests?: number }> =>
+    Object.fromEntries(Object.entries(r).map(([k, count]) => [k, { volume: '0', count, requests: count }]))
+  const totalVolumeByToken = mergeVolumes(live.totalVolumeByToken, demo.totalVolumeByToken)
+  return {
+    mode: active.mode,
+    totalVolume: sumBaseUnits(active.totalVolumeByToken),
+    txCount: active.totalPayments,
+    activeAgents: Object.keys(active.countByAgent).length,
+    registeredProviders: Object.keys(active.countByProvider).length,
+    byAgent: counts(mergeCounts(live.countByAgent, demo.countByAgent)),
+    byProvider: counts(mergeCounts(live.countByProvider, demo.countByProvider)),
+    byService,
+    byDay: counts(mergeCounts(live.countByDay, demo.countByDay)),
+    byToken: Object.fromEntries(
+      Object.entries(totalVolumeByToken).map(([k, v]) => [
+        k, { volume: v, count: live.totalPayments + demo.totalPayments }
+      ])
+    ),
+    recent: [...(live.recent ?? []), ...(demo.recent ?? [])].sort((a, b) =>
+      String(a.timestamp) < String(b.timestamp) ? 1 : -1
+    )
+  }
+}
+
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${GATEWAY_URL}${path}`)
   const text = await res.text()
@@ -64,7 +162,8 @@ export async function fetchServices(): Promise<Service[]> {
 }
 
 export async function fetchSummary(): Promise<MeteringSummary> {
-  return getJson<MeteringSummary>('/api/metering/summary')
+  const raw = await getJson<RawMeteringSummary>('/api/metering/summary')
+  return normalizeSummary(raw, DEMO_MODE ? 'demo' : 'live')
 }
 
 export async function fetchHealth(): Promise<unknown> {

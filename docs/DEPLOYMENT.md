@@ -136,7 +136,17 @@ demo = 0.
 5. Record the deploy + settlement tx hashes in the table above and in the
    repo README status table.
 
-## 7. Frontend / backend deployment (local demo)
+## 7. Frontend / backend deployment (live)
+
+Public demo (live since 30 Nov 2026 ~16:05 WIB):
+
+- **Frontend:** https://agentmeter-one.vercel.app (Vercel project `agentmeter`, team `zyels-projects`; deploy with `vercel --prod` from `frontend/`). `vercel.json` rewrites `/api/*` and `/health` to the VPS gateway so the https site never calls plain http directly (no mixed content).
+- **Gateway:** http://43.156.211.27:3001 on the operator VPS, systemd unit `agentmeter-gateway` (`/opt/agentmeter-backend`, `systemctl restart agentmeter-gateway`). Mode live, chain 44005, relayer = dedicated low-funds key `0x23a595Ed0a6b4F3010E433fDB5587C407Cf9Cb87` (funded 0.05 tQDAY, tx `0xbd5bc4ddc69533e11b64a35dfe69fed0aae4f3e41e52329535f69d34fd907a17`) — the deployer key is NOT on the VPS.
+- **Health:** `curl https://agentmeter-one.vercel.app/health` → `{"status":"ok","mode":"live",...}`.
+- **ABIs are vendored** in `frontend/src/abi/` (the frontend used to import `../../contracts/abi/*.json`, which Vercel cannot resolve — the remote build failed on it 30 Nov, fixed in commit `9601854`).
+- **Vercel env:** `frontend/.env.production` ships with the deploy (public addresses only; `VITE_GATEWAY_URL` empty = same-origin `/api`).
+
+Local demo still works as before:
 
 ```bash
 # Backend
@@ -146,8 +156,7 @@ cd backend && npm install && npm run dev      # http://localhost:3001
 cd frontend && npm install && npm run dev     # http://localhost:5173
 ```
 
-There is no production hosting target for this challenge entry; the demo runs
-locally against Aevum testnet. Do not deploy to any live/main network.
+Do not deploy to any live/main network.
 
 ## 8. Known deployment gotchas
 
