@@ -5,7 +5,7 @@
 An autonomous agent should be able to buy API services with stablecoins — but only within a budget its owner set, only from providers its owner approved, and with every payment metered and verifiable on-chain. AgentMeter is that layer: an on-chain spending policy + payment router, an x402 (v2) gateway, a demo agent client, and a dashboard — live on QDay Aevum Testnet, paying in tUSD8.
 
 - **Live demo:** https://agentmeter-one.vercel.app
-- **Demo video (60s, recorded from the live site):** https://www.youtube.com/watch?v=XxQENsMQP2E
+- **Demo video (60s, recorded from the live site):** https://www.youtube.com/watch?v=2nevFnsoFy8
 - **Repo:** https://github.com/ZyeL13/agentmeter
 
 ## The problem
